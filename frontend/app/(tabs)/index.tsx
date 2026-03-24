@@ -97,44 +97,52 @@ export default function HomeTab() {
             })}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#FF4757' + '20' }]}>
-              <Ionicons name="person" size={24} color="#FF4757" />
+              <Ionicons name="flash" size={24} color="#FF4757" />
             </View>
             <Text style={styles.actionTitle}>Quick Play</Text>
             <Text style={styles.actionSub}>1v1 vs AI</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            testID="quick-4p-btn"
+            testID="quick-4friends-btn"
             style={styles.actionCard}
             onPress={() => router.push({
               pathname: '/game',
               params: {
                 config: JSON.stringify([
-                  { color: 'red', name: user?.name?.split(' ')[0] || 'You', isAI: false, enabled: true },
-                  { color: 'green', name: 'AI Green', isAI: true, enabled: true },
-                  { color: 'yellow', name: 'AI Yellow', isAI: true, enabled: true },
-                  { color: 'blue', name: 'AI Blue', isAI: true, enabled: true },
+                  { color: 'red', name: 'Player 1', isAI: false, enabled: true },
+                  { color: 'green', name: 'Player 2', isAI: false, enabled: true },
+                  { color: 'yellow', name: 'Player 3', isAI: false, enabled: true },
+                  { color: 'blue', name: 'Player 4', isAI: false, enabled: true },
+                ])
+              }
+            })}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: '#2ED573' + '20' }]}>
+              <Ionicons name="people" size={24} color="#2ED573" />
+            </View>
+            <Text style={styles.actionTitle}>4 Friends</Text>
+            <Text style={styles.actionSub}>Local party</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="quick-2friends-btn"
+            style={styles.actionCard}
+            onPress={() => router.push({
+              pathname: '/game',
+              params: {
+                config: JSON.stringify([
+                  { color: 'red', name: 'Player 1', isAI: false, enabled: true },
+                  { color: 'green', name: 'Player 2', isAI: false, enabled: true },
                 ])
               }
             })}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#1E90FF' + '20' }]}>
-              <Ionicons name="people" size={24} color="#1E90FF" />
+              <Ionicons name="person" size={24} color="#1E90FF" />
             </View>
-            <Text style={styles.actionTitle}>4 Players</Text>
-            <Text style={styles.actionSub}>1v3 AI Battle</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            testID="history-btn"
-            style={styles.actionCard}
-            onPress={() => user ? router.push('/history') : null}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: '#2ED573' + '20' }]}>
-              <Ionicons name="time" size={24} color="#2ED573" />
-            </View>
-            <Text style={styles.actionTitle}>History</Text>
-            <Text style={styles.actionSub}>Past games</Text>
+            <Text style={styles.actionTitle}>2 Friends</Text>
+            <Text style={styles.actionSub}>Pass & play</Text>
           </TouchableOpacity>
 
           <TouchableOpacity testID="custom-game-btn" style={styles.actionCard} onPress={() => router.push('/setup')}>
@@ -142,7 +150,7 @@ export default function HomeTab() {
               <Ionicons name="settings" size={24} color="#FFA502" />
             </View>
             <Text style={styles.actionTitle}>Custom</Text>
-            <Text style={styles.actionSub}>Set up game</Text>
+            <Text style={styles.actionSub}>Mix humans & AI</Text>
           </TouchableOpacity>
         </View>
 

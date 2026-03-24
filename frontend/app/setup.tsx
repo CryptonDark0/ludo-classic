@@ -37,6 +37,16 @@ export default function SetupScreen() {
     }));
   };
 
+  const applyPreset = (preset: 'all_human' | 'all_ai' | '2_human' | '3_human') => {
+    setConfigs(prev => prev.map((c, i) => {
+      if (preset === 'all_human') return { ...c, isAI: false, enabled: true };
+      if (preset === 'all_ai') return { ...c, isAI: i > 0, enabled: true };
+      if (preset === '2_human') return { ...c, isAI: i >= 2, enabled: true };
+      if (preset === '3_human') return { ...c, isAI: i >= 3, enabled: i < 4 };
+      return c;
+    }));
+  };
+
   const startGame = () => {
     const enabled = configs.filter(c => c.enabled);
     if (enabled.length < 2) return;
@@ -53,8 +63,29 @@ export default function SetupScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Quick Presets */}
+        <Text style={styles.sectionTitle}>Quick Presets</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetsRow} contentContainerStyle={styles.presetsContent}>
+          <TouchableOpacity testID="preset-all-human" style={styles.presetChip} onPress={() => applyPreset('all_human')}>
+            <Ionicons name="people" size={16} color="#2ED573" />
+            <Text style={styles.presetText}>4 Humans</Text>
+          </TouchableOpacity>
+          <TouchableOpacity testID="preset-3-human" style={styles.presetChip} onPress={() => applyPreset('3_human')}>
+            <Ionicons name="people-outline" size={16} color="#1E90FF" />
+            <Text style={styles.presetText}>3 Humans + 1 AI</Text>
+          </TouchableOpacity>
+          <TouchableOpacity testID="preset-2-human" style={styles.presetChip} onPress={() => applyPreset('2_human')}>
+            <Ionicons name="person" size={16} color="#FFA502" />
+            <Text style={styles.presetText}>2 Humans + 2 AI</Text>
+          </TouchableOpacity>
+          <TouchableOpacity testID="preset-all-ai" style={styles.presetChip} onPress={() => applyPreset('all_ai')}>
+            <Ionicons name="hardware-chip" size={16} color="#FF4757" />
+            <Text style={styles.presetText}>1 Human vs 3 AI</Text>
+          </TouchableOpacity>
+        </ScrollView>
+
         <Text style={styles.sectionTitle}>Players ({enabledCount})</Text>
-        <Text style={styles.hint}>Tap to toggle. Minimum 2 players required.</Text>
+        <Text style={styles.hint}>Tap checkmark to enable/disable. Tap Human/AI button to switch.</Text>
 
         {configs.map(cfg => {
           const c = PLAYER_COLORS[cfg.color];
@@ -148,6 +179,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row', gap: 10, backgroundColor: '#242440', borderRadius: 12, padding: 16, marginTop: 16,
   },
   infoText: { flex: 1, fontSize: 13, color: '#A0A0B8', lineHeight: 20 },
+  presetsRow: { marginBottom: 16 },
+  presetsContent: { gap: 8, paddingRight: 8 },
+  presetChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: '#2A2A42', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20,
+    borderWidth: 1, borderColor: '#3A3A52',
+  },
+  presetText: { color: '#E0E0F0', fontSize: 13, fontWeight: '600' },
   footer: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 12 },
   startBtn: {
     backgroundColor: '#FF4757', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
