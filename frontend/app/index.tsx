@@ -1,39 +1,39 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Dimensions } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../src/contexts/AuthContext';
 import { PLAYER_COLORS } from '../src/game/constants';
 
 const { width } = Dimensions.get('window');
 
-const DICE_DOT_PATTERNS: Record<number, [number, number][]> = {
-  6: [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 2]],
-};
-
-function DecorDice({ size, value }: { size: number; value: number }) {
-  const dots = DICE_DOT_PATTERNS[value] || DICE_DOT_PATTERNS[6];
-  const dotSize = size * 0.14;
-  const cellW = (size - size * 0.3) / 3;
-
-  return (
-    <View style={[diceStyles.dice, { width: size, height: size, borderRadius: size * 0.18 }]}>
-      {dots.map(([r, c], i) => (
-        <View key={i} style={[diceStyles.dot, {
-          width: dotSize, height: dotSize, borderRadius: dotSize / 2,
-          top: size * 0.15 + r * cellW + (cellW - dotSize) / 2,
-          left: size * 0.15 + c * cellW + (cellW - dotSize) / 2,
-        }]} />
-      ))}
-    </View>
-  );
-}
-
-const diceStyles = StyleSheet.create({
-  dice: { backgroundColor: '#fff', position: 'relative', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 10, elevation: 8 },
-  dot: { position: 'absolute', backgroundColor: '#2D3436' },
-});
-
-export default function HomeScreen() {
+export default function LoginScreen() {
   const router = useRouter();
+  const { user, isLoading, isGuest, login, loginAsGuest } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading && (user || isGuest)) {
+      router.replace('/(tabs)');
+    }
+  }, [user, isGuest, isLoading]);
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.letter, { color: PLAYER_COLORS.red.primary }]}>L</Text>
+            <Text style={[styles.letter, { color: PLAYER_COLORS.green.primary }]}>U</Text>
+            <Text style={[styles.letter, { color: PLAYER_COLORS.blue.primary }]}>D</Text>
+            <Text style={[styles.letter, { color: PLAYER_COLORS.yellow.primary }]}>O</Text>
+          </View>
+          <ActivityIndicator size="large" color="#FF4757" style={{ marginTop: 24 }} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (user || isGuest) return null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -51,32 +51,44 @@ export default function HomeScreen() {
 
         {/* Decorative dice */}
         <View style={styles.diceRow}>
-          <View style={{ transform: [{ rotate: '-15deg' }] }}>
-            <DecorDice size={70} value={6} />
+          <View style={[styles.decorDice, { transform: [{ rotate: '-12deg' }] }]}>
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <View key={i} style={[styles.diceDot, {
+                top: 12 + Math.floor(i / 2) * 18,
+                left: i % 2 === 0 ? 10 : 38,
+              }]} />
+            ))}
           </View>
-          <View style={{ transform: [{ rotate: '10deg' }], marginTop: -20 }}>
-            <DecorDice size={60} value={6} />
+          <View style={[styles.decorDice, { width: 55, height: 55, transform: [{ rotate: '8deg' }], marginTop: -16 }]}>
+            {[0, 1, 2, 3, 4].map(i => (
+              <View key={i} style={[styles.diceDot, { width: 7, height: 7, borderRadius: 3.5,
+                top: i === 2 ? 22 : i < 2 ? 8 : 36,
+                left: i === 0 || i === 3 ? 8 : i === 2 ? 22 : 36,
+              }]} />
+            ))}
           </View>
         </View>
 
-        {/* Color dots decoration */}
+        {/* Color dots */}
         <View style={styles.dotsRow}>
           {(['red', 'green', 'blue', 'yellow'] as const).map(c => (
             <View key={c} style={[styles.colorDot, { backgroundColor: PLAYER_COLORS[c].primary }]} />
           ))}
         </View>
 
-        {/* Buttons */}
-        <TouchableOpacity
-          testID="new-game-btn"
-          style={styles.playBtn}
-          onPress={() => router.push('/setup')}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.playBtnText}>NEW GAME</Text>
+        {/* Sign in with Google */}
+        <TouchableOpacity testID="google-login-btn" style={styles.googleBtn} onPress={login} activeOpacity={0.85}>
+          <Ionicons name="logo-google" size={22} color="#fff" />
+          <Text style={styles.googleBtnText}>Sign in with Google</Text>
         </TouchableOpacity>
 
-        <Text style={styles.tagline}>Roll the dice, race to the finish!</Text>
+        {/* Play as Guest */}
+        <TouchableOpacity testID="guest-play-btn" style={styles.guestBtn} onPress={loginAsGuest} activeOpacity={0.85}>
+          <Ionicons name="game-controller-outline" size={20} color="#FF4757" />
+          <Text style={styles.guestBtnText}>Play as Guest</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.guestNote}>Sign in to save stats, view leaderboard & match history</Text>
       </View>
 
       <Text style={styles.footer}>Made with Emergent</Text>
@@ -86,29 +98,39 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#1A1A2E' },
+  loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-  titleBlock: { alignItems: 'center', marginBottom: 40 },
+  titleBlock: { alignItems: 'center', marginBottom: 32 },
   titleRow: { flexDirection: 'row', gap: 4, marginBottom: 8 },
   letter: { fontSize: 64, fontWeight: '900', letterSpacing: -2 },
   subtitle: { fontSize: 18, color: '#A0A0B8', fontWeight: '500', letterSpacing: 2 },
-  diceRow: { flexDirection: 'row', gap: 24, alignItems: 'center', marginBottom: 40 },
+  diceRow: { flexDirection: 'row', gap: 20, alignItems: 'center', marginBottom: 32 },
+  decorDice: {
+    width: 65, height: 65, backgroundColor: '#fff', borderRadius: 12,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 10, elevation: 8,
+    position: 'relative',
+  },
+  diceDot: {
+    position: 'absolute', width: 9, height: 9, borderRadius: 4.5, backgroundColor: '#2D3436',
+  },
   dotsRow: { flexDirection: 'row', gap: 16, marginBottom: 48 },
   colorDot: { width: 12, height: 12, borderRadius: 6 },
-  playBtn: {
-    backgroundColor: '#FF4757',
-    paddingHorizontal: 48,
-    paddingVertical: 18,
-    borderRadius: 50,
-    shadowColor: '#FF4757',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 10,
-    marginBottom: 20,
-    width: width * 0.7,
-    alignItems: 'center',
+  googleBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    backgroundColor: '#FF4757', paddingHorizontal: 36, paddingVertical: 16,
+    borderRadius: 50, width: width * 0.78, justifyContent: 'center',
+    shadowColor: '#FF4757', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 12, elevation: 10,
+    marginBottom: 16,
   },
-  playBtnText: { color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: 3 },
-  tagline: { color: '#636E82', fontSize: 14, fontWeight: '400' },
+  googleBtnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  guestBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: '#242440', paddingHorizontal: 36, paddingVertical: 14,
+    borderRadius: 50, width: width * 0.78, justifyContent: 'center',
+    borderWidth: 1.5, borderColor: '#FF4757',
+    marginBottom: 20,
+  },
+  guestBtnText: { color: '#FF4757', fontSize: 16, fontWeight: '700' },
+  guestNote: { color: '#636E82', fontSize: 12, textAlign: 'center', lineHeight: 18 },
   footer: { color: '#3A3A52', textAlign: 'center', paddingBottom: 20, fontSize: 12 },
 });

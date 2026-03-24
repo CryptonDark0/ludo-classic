@@ -3,7 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView } fr
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PlayerConfig, PlayerColor } from '../src/game/types';
-import { PLAYER_COLORS, PLAYER_ORDER } from '../src/game/constants';
+import { PLAYER_COLORS } from '../src/game/constants';
+import { useAuth } from '../src/contexts/AuthContext';
 
 const DEFAULT_CONFIGS: PlayerConfig[] = [
   { color: 'red', name: 'Red', isAI: false, enabled: true },
@@ -14,7 +15,12 @@ const DEFAULT_CONFIGS: PlayerConfig[] = [
 
 export default function SetupScreen() {
   const router = useRouter();
-  const [configs, setConfigs] = useState<PlayerConfig[]>(DEFAULT_CONFIGS);
+  const { user } = useAuth();
+  const [configs, setConfigs] = useState<PlayerConfig[]>(() => {
+    const c = [...DEFAULT_CONFIGS];
+    if (user) c[0].name = user.name?.split(' ')[0] || 'Red';
+    return c;
+  });
 
   const enabledCount = configs.filter(c => c.enabled).length;
 
@@ -23,7 +29,6 @@ export default function SetupScreen() {
       if (c.color !== color) return c;
       if (field === 'enabled') {
         const newEnabled = !c.enabled;
-        // Must have at least 2 enabled
         const otherEnabled = prev.filter(p => p.color !== color && p.enabled).length;
         if (!newEnabled && otherEnabled < 2) return c;
         return { ...c, enabled: newEnabled };

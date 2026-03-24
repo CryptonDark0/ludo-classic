@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PlayerConfig } from '../src/game/types';
 import { PLAYER_COLORS } from '../src/game/constants';
 import { useGameEngine } from '../src/game/engine';
+import { useAuth } from '../src/contexts/AuthContext';
+import { saveMatch } from '../src/utils/api';
 import LudoBoard from '../src/components/LudoBoard';
 import DiceRoller from '../src/components/DiceRoller';
 import WinnerModal from '../src/components/WinnerModal';
@@ -12,6 +14,11 @@ import WinnerModal from '../src/components/WinnerModal';
 export default function GameScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ config: string }>();
+  const { user } = useAuth();
+  const startTimeRef = useRef(Date.now());
+  const matchSavedRef = useRef(false);
+  const moveCountRef = useRef(0);
+
   const configs = useMemo<PlayerConfig[]>(() => {
     try { return JSON.parse(params.config || '[]'); }
     catch { return []; }
@@ -21,11 +28,48 @@ export default function GameScreen() {
   const current = state.players[state.currentPlayerIndex];
   const canRoll = !state.hasRolled && !state.winner && current && !current.isAI;
 
+  // Track move count
+  useEffect(() => {
+    if (state.diceValue !== null) moveCountRef.current++;
+  }, [state.diceValue]);
+
+  // Save match when winner is determined
+  useEffect(() => {
+    if (state.winner && !matchSavedRef.current) {
+      matchSavedRef.current = true;
+      const duration = Math.round((Date.now() - startTimeRef.current) / 1000);
+      const matchData = {
+        players: state.players.map((p, i) => ({
+          user_id: !p.isAI && user ? user.user_id : undefined,
+          name: p.name,
+          color: p.color,
+          is_ai: p.isAI,
+          finished_position: state.rankings.indexOf(p.color) + 1 || 0,
+        })),
+        winner_color: state.winner,
+        total_moves: moveCountRef.current,
+        duration_seconds: duration,
+      };
+      saveMatch(matchData);
+    }
+  }, [state.winner]);
+
+  const handleReset = () => {
+    matchSavedRef.current = false;
+    moveCountRef.current = 0;
+    startTimeRef.current = Date.now();
+    resetGame();
+  };
+
+  const handlePlayAgain = () => {
+    handleReset();
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity testID="game-back-btn" onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity testID="game-back-btn" onPress={() => router.back()} style={styles.headerBtn}>
           <Ionicons name="arrow-back" size={20} color="#fff" />
         </TouchableOpacity>
 
@@ -47,7 +91,7 @@ export default function GameScreen() {
                 <Text style={[styles.indicatorText, { color: isActive ? '#fff' : '#A0A0B8' }]}>
                   {p.color.charAt(0).toUpperCase()}
                 </Text>
-                {p.isAI && <Ionicons name="hardware-chip-outline" size={10} color={isActive ? '#fff' : '#636E72'} />}
+                {p.isAI && <Ionicons name="hardware-chip-outline" size={9} color={isActive ? '#fff' : '#636E72'} />}
                 {finished > 0 && (
                   <View style={styles.finishBadge}>
                     <Text style={styles.finishBadgeText}>{finished}</Text>
@@ -58,7 +102,7 @@ export default function GameScreen() {
           })}
         </View>
 
-        <TouchableOpacity testID="reset-game-btn" onPress={resetGame} style={styles.backBtn}>
+        <TouchableOpacity testID="reset-game-btn" onPress={handleReset} style={styles.headerBtn}>
           <Ionicons name="refresh" size={20} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -70,21 +114,12 @@ export default function GameScreen() {
 
       {/* Board */}
       <View style={styles.boardWrapper}>
-        <LudoBoard
-          gameState={state}
-          onTokenPress={selectToken}
-          validTokenIds={state.validTokenIds}
-        />
+        <LudoBoard gameState={state} onTokenPress={selectToken} validTokenIds={state.validTokenIds} />
       </View>
 
       {/* Dice */}
       {current && (
-        <DiceRoller
-          diceValue={state.diceValue}
-          onRoll={rollDice}
-          canRoll={canRoll}
-          currentColor={current.color}
-        />
+        <DiceRoller diceValue={state.diceValue} onRoll={rollDice} canRoll={canRoll} currentColor={current.color} />
       )}
 
       {/* Winner Modal */}
@@ -93,8 +128,8 @@ export default function GameScreen() {
           visible={!!state.winner}
           winner={state.winner}
           rankings={state.rankings}
-          onPlayAgain={resetGame}
-          onGoHome={() => router.replace('/')}
+          onPlayAgain={handlePlayAgain}
+          onGoHome={() => router.replace('/(tabs)')}
         />
       )}
     </SafeAreaView>
@@ -107,7 +142,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 12, paddingVertical: 8,
   },
-  backBtn: {
+  headerBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: '#2A2A42', alignItems: 'center', justifyContent: 'center',
   },
